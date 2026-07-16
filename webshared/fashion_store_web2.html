@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fashion Store</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<style>
+  body { background: #f8f9fa; font-family: sans-serif; }
+  .navbar { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 60px 0; }
+  .card { transition: transform 0.2s, box-shadow 0.2s; border: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+  .btn-primary { background: #667eea; border-color: #667eea; }
+  .btn-primary:hover { background: #5a6fd6; border-color: #5a6fd6; }
+  .cart-badge { position: relative; }
+  .cart-count { position: absolute; top: -8px; right: -8px; background: red; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .promo-banner { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 16px; border-radius: 6px; margin-bottom: 20px; }
+  .search-bar { border-radius: 20px; border: 1.5px solid #667eea; padding: 8px 16px; width: 100%; max-width: 300px; }
+  .rating { color: #ffc107; }
+  .remove-btn { background: none; border: none; color: #dc3545; font-size: 16px; cursor: pointer; }
+  .total-box { background: #667eea; color: white; border-radius: 12px; padding: 16px; }
+  .server-info { background: #d4edda; border: 1px solid #28a745; border-radius: 8px; padding: 8px 16px; font-size: 13px; }
+  .nav-btn { border-radius: 20px; }
+  .filter-btn { border-radius: 20px; font-size: 13px; margin: 2px; }
+  .filter-btn.active { background: #667eea; color: white; border-color: #667eea; }
+
+  /* POPUP OVERLAY */
+  .popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+  .popup-overlay.show { display: flex; }
+  .popup-box {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+  }
+  .popup-icon { font-size: 48px; text-align: center; margin-bottom: 12px; }
+  .popup-title { font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 6px; color: #333; }
+  .popup-sub { font-size: 13px; text-align: center; color: #888; margin-bottom: 20px; }
+  .popup-input {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 30px;
+    border: 1.5px solid #ddd;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .popup-input:focus { border-color: #667eea; }
+  .popup-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 30px;
+    border: none;
+    background: #667eea;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .popup-btn:hover { background: #5a6fd6; }
+  .popup-btn:disabled { background: #aaa; cursor: not-allowed; }
+  .popup-close {
+    position: absolute;
+    top: 12px; right: 16px;
+    font-size: 22px;
+    cursor: pointer;
+    color: #aaa;
+    background: none;
+    border: none;
+    line-height: 1;
+  }
+  .popup-close:hover { color: #333; }
+  .popup-box { position: relative; }
+  .popup-success { display: none; text-align: center; padding: 12px 0; }
+  .popup-success .check { font-size: 56px; margin-bottom: 8px; }
+  .popup-success p { color: #555; font-size: 14px; }
+
+  /* BADGE NOUVEAU */
+  .badge-new {
+    position: absolute; top: 8px; left: 8px;
+    background: #e24b4a; color: white;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 20px;
+    animation: blink 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes blink { from{opacity:1} to{opacity:.5} }
+  /* SERVER BADGE */
+  .server-badge {
+    position: fixed;
+    bottom: 20px; right: 20px;
+    z-index: 9999;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .server-badge.web1 { background: #16c79a; }
+  .server-badge.web2 { background: #e94560; }
+  .server-dot {
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+    animation: blink 1s infinite;
+  }
+  .lb-bar {
+    background: #1a1a2e;
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+    font-size: 12px;
+    padding: 7px;
+  }
+  .lb-bar .s1 { color: #16c79a; font-weight: 700; }
+  .lb-bar .s2 { color: #e94560; font-weight: 700; }
+</style>
+</head>
+<body>
+<!-- BADGE SERVEUR -->
+<div class="server-badge" id="serverBadge">
+  <div class="server-dot"></div>
+  <span id="serverBadgeText">...</span>
+</div>
+
+<!-- BARRE LOAD BALANCER -->
+<div class="lb-bar">
+  Load Balancer actif — Serveur : <span id="lbServerSpan">...</span> — Round Robin
+</div>
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white">
+  <div class="container">
+    <span class="navbar-brand fw-bold" style="color:#667eea;font-size:22px;">Fashion Store 02</span>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <input class="search-bar" type="text" id="searchInput" placeholder="Rechercher un produit..." oninput="filtrerRecherche()">
+      <button class="btn btn-outline-secondary nav-btn" onclick="show('home')">Accueil</button>
+      <button class="btn btn-outline-secondary nav-btn" onclick="show('shop')">Boutique</button>
+      <button class="btn btn-outline-secondary nav-btn cart-badge" onclick="show('cart')">
+        Panier <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ACCUEIL -->
+<section id="home">
+  <div class="hero text-center">
+    <h1 class="fw-bold mb-3">Bienvenue sur Fashion Store</h1>
+    <p class="lead mb-4">Découvrez notre collection exclusive — moderne, élégante et accessible.</p>
+    <button class="btn btn-light btn-lg fw-bold" style="color:#667eea;" onclick="show('shop')">Voir la boutique</button>
+  </div>
+  <div class="container mt-5">
+    <div class="promo-banner">
+      <strong>Offre speciale !</strong> Livraison gratuite pour toute commande superieure a 100 €
+    </div>
+    <div class="row g-4 mb-5">
+      <div class="col-md-4">
+        <div class="card p-4 text-center h-100">
+          <h5 class="mt-2">Livraison rapide</h5>
+          <p class="text-muted">Recevez vos commandes en 24h partout a Madagascar.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 text-center h-100">
+          <h5 class="mt-2">Paiement sécurisé</h5>
+          <p class="text-muted">Transactions 100% sécurisées et protégées.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 text-center h-100">
+          <h5 class="mt-2">Retour facile</h5>
+          <p class="text-muted">30 jours pour changer d'avis, sans questions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BOUTIQUE -->
+<section id="shop" style="display:none;">
+  <div class="container mt-4">
+    <h2 class="fw-bold mb-3">Nos vêtements</h2>
+    <div class="mb-3" id="filterBtns">
+      <button class="btn btn-outline-secondary filter-btn active" onclick="filtrer('tous', this)">Tous</button>
+      <button class="btn btn-outline-secondary filter-btn" onclick="filtrer('haut', this)">Hauts</button>
+      <button class="btn btn-outline-secondary filter-btn" onclick="filtrer('bas', this)">Bas</button>
+      <button class="btn btn-outline-secondary filter-btn" onclick="filtrer('accessoire', this)">Accessoires</button>
+      <button class="btn btn-outline-secondary filter-btn" onclick="filtrer('modelDernier', this)">Dernier modèle</button>
+    </div>
+    <div class="row" id="products"></div>
+  </div>
+</section>
+
+<!-- PANIER -->
+<section id="cart" style="display:none;">
+  <div class="container mt-4">
+    <h2 class="fw-bold mb-3">Mon panier</h2>
+    <div id="cartEmpty" class="text-center text-muted py-5">
+      <div style="font-size:48px;">🛒</div>
+      <p>Votre panier est vide. <a href="#" onclick="show('shop')">Continuer les achats</a></p>
+    </div>
+    <ul id="cartList" class="list-group mb-3"></ul>
+    <div id="cartTotal" style="display:none;" class="total-box text-center">
+      <h4 class="mb-1">Total : <span id="total">0</span> €</h4>
+      <small>Livraison gratuite incluse</small><br>
+      <button class="btn btn-light mt-3 fw-bold" style="color:#667eea;" onclick="ouvrirPopup()">Commander maintenant</button>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIRMATION -->
+<section id="confirmation" style="display:none;">
+  <div class="container mt-5 text-center">
+    <div style="font-size:64px;">✅</div>
+    <h2 class="fw-bold mt-3">Commande confirmée !</h2>
+    <p class="text-muted">Un email de confirmation a été envoyé à <strong id="emailConfirm"></strong></p>
+    <p class="text-muted">Vous serez livré dans 24h.</p>
+    <button class="btn btn-primary mt-3" onclick="reset()">Retour à la boutique</button>
+  </div>
+</section>
+
+<!-- POPUP EMAIL -->
+<div class="popup-overlay" id="popupOverlay">
+  <div class="popup-box">
+    <button class="popup-close" onclick="fermerPopup()">×</button>
+
+    <div id="popupForm">
+      <div class="popup-icon">📧</div>
+      <div class="popup-title">Confirmer votre commande</div>
+      <div class="popup-sub">Entrez votre email pour recevoir votre confirmation</div>
+      <input class="popup-input" type="email" id="emailInput" placeholder="votre@email.com">
+      <input class="popup-input" type="text" id="nomInput" placeholder="Votre prénom">
+      <div id="popupError" style="color:#dc3545;font-size:13px;margin-bottom:8px;display:none;">Veuillez entrer un email valide.</div>
+      <button class="popup-btn" id="sendBtn" onclick="envoyerCommande()">Confirmer et recevoir mon email</button>
+    </div>
+
+    <div class="popup-success" id="popupSuccess">
+      <div class="check">✅</div>
+      <h5 class="fw-bold">Email envoyé !</h5>
+      <p>Votre confirmation a été envoyée avec succès.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // DÉTECTION AUTOMATIQUE DU SERVEUR
+function updateServer() {
+  fetch('/server-id')
+    .then(r => r.text())
+    .then(id => {
+      const badge = document.getElementById('serverBadge');
+      const text  = document.getElementById('serverBadgeText');
+      const span  = document.getElementById('lbServerSpan');
+
+      if(id.trim() === 'web1') {
+        badge.className = 'server-badge web1';
+        text.innerHTML  = '🖥️ SERVEUR WEB 1 — 172.20.0.2';
+        span.className  = 's1';
+        span.innerText  = 'Serveur Web 1 (172.20.0.2)';
+      } else {
+        badge.className = 'server-badge web2';
+        text.innerHTML  = '🖥️ SERVEUR WEB 2 — 172.20.0.3';
+        span.className  = 's2';
+        span.innerText  = 'Serveur Web 2 (172.20.0.3)';
+      }
+    })
+    .catch(() => {
+      document.getElementById('lbServerSpan').innerText = "Serveur indisponible";
+    });
+}
+
+// Appel toutes les 2 secondes
+setInterval(updateServer, 2000);
+
+// Appel immédiat au chargement
+updateServer();
+// ============================================================
+// CONFIG EMAILJS — Remplace par tes vraies clés sur emailjs.com
+// ============================================================
+const EMAILJS_SERVICE_ID  = "service_cvqelll";   // Ton Service ID
+const EMAILJS_TEMPLATE_ID = "template_4tfnxx3";  // Ton Template ID
+const EMAILJS_PUBLIC_KEY  = "LucydkVxIZi2Gv0Wy"; // Ta Public Key
+
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
+// ============================================================
+const NOUVEAU_MS = 5 * 60 * 1000;
+
+let produits = [
+  {nom:"T-shirt classique", prix:20, categorie:"haut", stock:10, note:4, ajouteLe:null},
+  {nom:"Jean slim",         prix:40, categorie:"bas",  stock:5,  note:5, ajouteLe:null},
+  {nom:"Veste en cuir",     prix:60, categorie:"haut", stock:3,  note:4, ajouteLe:null},
+  {nom:"Chaussures sport",  prix:80, categorie:"accessoire", stock:8, note:3, ajouteLe:null},
+  {nom:"Sac a main",        prix:150,categorie:"accessoire", stock:4, note:4, ajouteLe:null},
+  {nom:"Robe luxe",         prix:480,categorie:"bas",  stock:2,  note:5, ajouteLe:null},
+  {nom:"Casquette",         prix:25, categorie:"accessoire", stock:15,note:3, ajouteLe:null},
+  {nom:"Pull laine",        prix:55, categorie:"haut", stock:6,  note:4, ajouteLe:null},
+  {nom:"Robe soiree",       prix:320,categorie:"modelDernier", stock:3, note:5, ajouteLe:Date.now()}
+];
+
+let panier = [];
+let filtreCourant = "tous";
+
+function estNouveau(p) {
+  return p.ajouteLe && (Date.now() - p.ajouteLe) < NOUVEAU_MS;
+}
+
+function etoiles(note) {
+  return "★".repeat(note) + "☆".repeat(5 - note);
+}
+
+function show(section) {
+  ["home","shop","cart","confirmation"].forEach(s => {
+    document.getElementById(s).style.display = "none";
+  });
+  document.getElementById(section).style.display = "block";
+  if(section === "shop") afficherProduits(filtreCourant);
+}
+
+function afficherProduits(categorie) {
+  let container = document.getElementById("products");
+  container.innerHTML = "";
+  let liste = categorie === "tous" ? produits : produits.filter(p => p.categorie === categorie);
+  let recherche = document.getElementById("searchInput").value.toLowerCase();
+  if(recherche) liste = liste.filter(p => p.nom.toLowerCase().includes(recherche));
+  liste.forEach(p => {
+    let realIndex = produits.indexOf(p);
+    let stockBadge = p.stock <= 3
+      ? `<span class="badge bg-danger">Plus que ${p.stock} !</span>`
+      : `<span class="badge bg-success">En stock</span>`;
+    let badgeNew = estNouveau(p) ? `<div class="badge-new">NOUVEAU</div>` : "";
+    container.innerHTML += `
+      <div class="col-md-3 col-sm-6 mb-4">
+        <div class="card h-100" style="position:relative;">
+          ${badgeNew}
+          <div class="card-body text-center">
+            <h6 class="fw-bold">${p.nom}</h6>
+            <div class="rating mb-1">${etoiles(p.note)}</div>
+            ${stockBadge}
+            <p class="text-primary fw-bold mt-2 mb-2">${p.prix} €</p>
+            <button class="btn btn-primary btn-sm w-100" onclick="acheter(${realIndex})">Ajouter au panier</button>
+          </div>
+        </div>
+      </div>`;
+  });
+  if(liste.length === 0) container.innerHTML = `<div class="text-center text-muted py-4 w-100">Aucun produit trouvé.</div>`;
+}
+
+function filtrer(categorie, btn) {
+  filtreCourant = categorie;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  afficherProduits(categorie);
+}
+
+function filtrerRecherche() { afficherProduits(filtreCourant); }
+
+function acheter(index) {
+  panier.push(produits[index]);
+  document.getElementById("cartCount").innerText = panier.length;
+  afficherPanier();
+}
+
+function retirerArticle(index) {
+  panier.splice(index, 1);
+  document.getElementById("cartCount").innerText = panier.length;
+  afficherPanier();
+}
+
+function afficherPanier() {
+  let list = document.getElementById("cartList");
+  let total = 0;
+  list.innerHTML = "";
+  panier.forEach((p, i) => {
+    total += p.prix;
+    list.innerHTML += `<li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>${p.nom}</span>
+      <span class="d-flex align-items-center gap-2">
+        <strong>${p.prix} €</strong>
+        <button class="remove-btn" onclick="retirerArticle(${i})">✕</button>
+      </span>
+    </li>`;
+  });
+  document.getElementById("cartEmpty").style.display = panier.length === 0 ? "block" : "none";
+  document.getElementById("cartTotal").style.display = panier.length === 0 ? "none" : "block";
+  document.getElementById("total").innerText = total;
+}
+
+// ============================================================
+// POPUP EMAIL
+// ============================================================
+function ouvrirPopup() {
+  document.getElementById("popupOverlay").classList.add("show");
+  document.getElementById("popupForm").style.display = "block";
+  document.getElementById("popupSuccess").style.display = "none";
+  document.getElementById("emailInput").value = "";
+  document.getElementById("nomInput").value = "";
+  document.getElementById("popupError").style.display = "none";
+  document.getElementById("sendBtn").disabled = false;
+}
+
+function fermerPopup() {
+  document.getElementById("popupOverlay").classList.remove("show");
+}
+
+function envoyerCommande() {
+  let email = document.getElementById("emailInput").value.trim();
+  let nom   = document.getElementById("nomInput").value.trim() || "Client";
+  let errDiv = document.getElementById("popupError");
+
+  if(!email || !/\S+@\S+\.\S+/.test(email)) {
+    errDiv.style.display = "block";
+    return;
+  }
+  errDiv.style.display = "none";
+
+  let total = panier.reduce((s, p) => s + p.prix, 0);
+  let articles = panier.map(p => `- ${p.nom} : ${p.prix} €`).join("\n");
+
+  document.getElementById("sendBtn").disabled = true;
+  document.getElementById("sendBtn").innerText = "Envoi en cours...";
+
+  // Paramètres envoyés au template EmailJS
+  let templateParams = {
+    to_email: email,
+    to_name:  nom,
+    commande: articles,
+    total:    total + " €",
+    date:     new Date().toLocaleDateString("fr-FR")
+  };
+
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams)
+    .then(() => {
+      document.getElementById("popupForm").style.display = "none";
+      document.getElementById("popupSuccess").style.display = "block";
+      document.getElementById("emailConfirm").innerText = email;
+      setTimeout(() => {
+        fermerPopup();
+        panier = [];
+        document.getElementById("cartCount").innerText = 0;
+        show("confirmation");
+      }, 2000);
+    })
+    .catch((error) => {
+      console.log("ERREUR EMAILJS :", error);
+
+      errDiv.innerText = "Erreur : " + error.text;
+      errDiv.style.display = "block";
+
+      document.getElementById("sendBtn").disabled = false;
+      document.getElementById("sendBtn").innerText = "Confirmer et recevoir mon email";
+    });
+}
+
+function commander() {
+  panier = [];
+  document.getElementById("cartCount").innerText = 0;
+  show("confirmation");
+}
+
+function reset() {
+  afficherPanier();
+  show("shop");
+}
+
+setInterval(() => {
+  if(document.getElementById("shop").style.display !== "none") {
+    afficherProduits(filtreCourant);
+  }
+}, 30000);
+</script>
+</body>
+</html>

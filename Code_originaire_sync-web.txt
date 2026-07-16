@@ -1,0 +1,16 @@
+#!/bin/bash
+
+echo " Surveillance des modifications..."
+
+while inotifywait -e modify ~/loadbalancer-projet/webshared/index.html
+do
+    echo "⚡ Modification détectée ! Synchronisation..."
+
+    cp ~/loadbalancer-projet/webshared/index.html \
+       ~/loadbalancer-projet/webshared2/index.html
+
+    echo "web1" > ~/loadbalancer-projet/webshared/server-id
+    echo "web2" > ~/loadbalancer-projet/webshared2/server-id
+
+    echo " Synchronisation terminée !"
+done
