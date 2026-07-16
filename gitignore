@@ -1,0 +1,11 @@
+# Fichiers temporaires
+*.log
+
+#Sauvegardes
+*.bak
+*.tmp
+
+#Dossiers des editeurs
+.vscode/
+.idea/
+
